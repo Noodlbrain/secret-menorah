@@ -38,4 +38,4 @@ const API_URL = "https://script.google.com/macros/s/.../exec";
 - The organizer opens the same address with `#organizer` at the end and enters the organizer key.
 - Close sign-ups, then draw names and copy each person's link to send to them privately.
 - If the list changes after a draw, the organizer view asks for a new draw.
-- The draw is saved only in the organizer's browser. Drawing again makes links you already sent wrong, so send the links from one draw.
+- The draw is saved in the Google Sheet (Draw tab) and stays the same on any device until you press Draw again. The Draw tab holds scrambled link codes, so a glance at it does not spoil the matches. Drawing again makes links you already sent wrong, so send the links from one draw.

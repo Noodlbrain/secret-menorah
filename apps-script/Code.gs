@@ -3,24 +3,38 @@
 const ORGANIZER_KEY = "change-me";
 
 const SHEET_NAME = "Signups";
+const DRAW_SHEET = "Draw";
 const MAX_LEN = 40;
 const MAX_SIGNUPS = 100;
 
-function sheet_() {
+function tab_(name, header) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
+  let sh = ss.getSheetByName(name);
   if (!sh) {
-    sh = ss.insertSheet(SHEET_NAME);
-    sh.appendRow(["Name", "Joined"]);
+    sh = ss.insertSheet(name);
+    sh.appendRow(header);
   }
   return sh;
+}
+
+function sheet_() { return tab_(SHEET_NAME, ["Name", "Joined"]); }
+function drawSheet_() { return tab_(DRAW_SHEET, ["Giver", "Link code"]); }
+
+function unquote_(v) {
+  return String(v).replace(/^'(?=[=+\-@])/, "");
+}
+
+function okPair_(p) {
+  return Array.isArray(p) && p.length === 2 &&
+    typeof p[0] === "string" && p[0].trim() !== "" && p[0].length <= MAX_LEN &&
+    typeof p[1] === "string" && p[1].length <= 600 && /^m-[0-9a-f]+$/i.test(p[1]);
 }
 
 // Names in join order, one per data row (row 2 onward). Blank cells stay as "" so row numbers line up.
 function rows_(sh) {
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
-  return sh.getRange(2, 1, n, 1).getValues().map(r => String(r[0]).replace(/^'(?=[=+\-@])/, ""));
+  return sh.getRange(2, 1, n, 1).getValues().map(r => unquote_(r[0]));
 }
 
 function clean_(s) {
@@ -82,6 +96,20 @@ function handle_(req) {
     const i = rows_(sh).findIndex(n => n && same_(n, req.name));
     if (i < 0) return { ok: false, error: "notfound" };
     sh.deleteRow(i + 2);
+    return { ok: true };
+  }
+  if (req.action === "getDraw") {
+    const ds = drawSheet_(), n = ds.getLastRow() - 1;
+    if (n < 1) return { ok: true, draw: null };
+    return { ok: true, draw: ds.getRange(2, 1, n, 2).getValues().map(r => [unquote_(r[0]), String(r[1])]) };
+  }
+  if (req.action === "saveDraw") {
+    const d = req.draw;
+    if (!Array.isArray(d) || d.length < 1 || d.length > MAX_SIGNUPS || !d.every(okPair_)) return { ok: false, error: "invalid" };
+    const ds = drawSheet_();
+    ds.clearContents();
+    ds.appendRow(["Giver", "Link code"]);
+    ds.getRange(2, 1, d.length, 2).setValues(d.map(p => ["'" + p[0], p[1]]));
     return { ok: true };
   }
   return { ok: false, error: "invalid" };

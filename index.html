@@ -171,8 +171,10 @@ const MSG = {
   full: "The list is full.",
   other: "Something went wrong. Try again."
 };
-let data = { names: null, open: true, loading: false, error: false };
-let ui = { busy: false, err: "", rm: null, confirm: null };
+// draw: undefined until the server answers, then null or { names, codes }. localStorage is only a cache.
+let data = { names: null, open: true, loading: false, error: false, draw: undefined, drawLoading: false, drawErr: false };
+let ui = { busy: false, err: "", rm: null, confirm: null, saveErr: "" };
+const BADKEY = "That organizer key did not work";
 
 const title = $("#title"), lead = $("#lead"), more = $("#more"), card = $("#card"), toastEl = $("#toast");
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -256,14 +258,29 @@ function signupView() {
 }
 
 /* ---------- organizer ---------- */
+function badKey() { set(K_KEY, null); data.draw = undefined; data.drawErr = false; ui.err = BADKEY; }
+async function loadDraw() {
+  data.drawLoading = true; data.drawErr = false;
+  let r;
+  try { r = await post({ action: "getDraw", key: get(K_KEY) }); } catch (e) { r = { ok: false, error: "network" }; }
+  data.drawLoading = false;
+  if (r && r.ok) {
+    const d = Array.isArray(r.draw) ? r.draw : null;
+    data.draw = d && { names: d.map(p => String(p[0])), codes: d.map(p => String(p[1])) };
+    set(K_DRAW, data.draw);
+  } else if (r && r.error === "badkey") badKey();
+  else data.drawErr = true;
+  render();
+}
+const refresh = () => { load(); loadDraw(); };
 async function act(body) {
   ui.busy = true; ui.err = ""; render();
   let r;
   try { r = await post({ ...body, key: get(K_KEY) }); } catch (e) { r = { ok: false, error: "network" }; }
   ui.busy = false; ui.rm = null;
   if (r && r.ok) return load();
-  if (r && r.error === "badkey") set(K_KEY, null);
-  ui.err = r && r.error === "badkey" ? "That organizer key did not work" : MSG[r && r.error] || MSG.other;
+  if (r && r.error === "badkey") badKey();
+  else ui.err = MSG[r && r.error] || MSG.other;
   render();
 }
 function keyForm() {
@@ -311,26 +328,41 @@ function fallback(url, li) {
   const f = box.querySelector("input");
   f.focus(); f.select();
 }
-function doDraw() {
-  const names = [...data.names];
-  set(K_DRAW, { names, codes: draw(names).map(([g, r]) => encode(g, r)) });
-  ui.confirm = null; render();
+async function doDraw(again) {
+  const names = [...data.names], pairs = draw(names).map(([g, r]) => [g, encode(g, r)]);
+  ui.busy = true; ui.saveErr = ""; render();
+  let r;
+  try { r = await post({ action: "saveDraw", key: get(K_KEY), draw: pairs }); } catch (e) { r = { ok: false, error: "network" }; }
+  ui.busy = false;
+  if (r && r.ok) { // only show the new links once the sheet has them
+    data.draw = { names, codes: pairs.map(p => p[1]) };
+    set(K_DRAW, data.draw);
+    ui.confirm = null;
+    if (again) toast("New links are ready");
+  } else if (r && r.error === "badkey") badKey();
+  else ui.saveErr = "Could not save the draw. Try again.";
+  render();
 }
 function redrawControls(n) {
   if (ui.confirm) return h("div", { className: "confirm", role: "group", "aria-label": "Confirm" },
     h("p", {}, "Draw again? Everyone gets a new match, and links you already sent will no longer match."),
     h("div", { className: "btns" },
-      btn("Yes, draw again", () => { doDraw(); toast("New links are ready"); }, "primary"),
+      btn("Yes, draw again", () => doDraw(true), "primary", ui.busy),
       btn("Keep these links", () => { ui.confirm = null; render(); })));
-  return h("div", { className: "btns" }, btn("Draw again", () => { ui.confirm = true; render(); $(".confirm button").focus(); }, "ghost", n < 3));
+  return h("div", { className: "btns" }, btn("Draw again", () => { ui.confirm = true; render(); $(".confirm button").focus(); }, "ghost", n < 3 || ui.busy));
 }
 function drawSection(names) {
-  const n = names.length, d = get(K_DRAW);
+  const n = names.length, d = data.draw !== undefined ? data.draw : get(K_DRAW);
   const has = d && Array.isArray(d.names) && Array.isArray(d.codes) && d.codes.length === d.names.length;
+  const notes = [
+    data.drawLoading ? h("p", { className: "small" }, "Loading the saved draw...") : null,
+    data.drawErr ? [h("p", { className: "warn" }, "Could not load the saved draw."), btn("Try again", loadDraw)] : null,
+    h("p", { className: "warn", role: "status", style: "margin-top:8px" }, ui.saveErr)];
+  if (!has && data.draw === undefined) return notes; // never offer a fresh draw before the server has answered
   if (!has) return [
     h("p", { className: "hint" }, n < 3 ? "Add at least 3 names to draw." : "Ready when you are."),
-    h("button", { type: "button", className: "primary wide", disabled: n < 3, onclick: doDraw }, "Draw names")];
-  if (!sameSet(d.names, names)) return [
+    h("button", { type: "button", className: "primary wide", disabled: n < 3 || ui.busy, onclick: () => doDraw(false) }, "Draw names"), notes];
+  if (!sameSet(d.names, names)) return [notes,
     h("p", { className: "warn" }, "The list changed since your last draw, so those links are out of date. Draw again to make new links."),
     n < 3 ? h("p", { className: "hint" }, "Add at least 3 names to draw.") : null, redrawControls(n)];
   const rows = d.names.map((name, i) => {
@@ -342,7 +374,7 @@ function drawSection(names) {
   return [
     h("h2", {}, "Your links are ready"),
     h("p", { className: "sub" }, "Send each person their own link. You will not see the matches unless you open someone else's link, so you can play too."),
-    h("ul", { className: "names links" }, rows), redrawControls(n)];
+    h("ul", { className: "names links" }, rows), notes, redrawControls(n)];
 }
 function organizerView() {
   if (!get(K_KEY)) return keyForm();
@@ -352,11 +384,11 @@ function organizerView() {
     h("p", {}, data.open ? "Sign-ups are open." : "Sign-ups are closed."),
     h("div", { className: "btns" },
       btn(data.open ? "Close sign-ups" : "Reopen sign-ups", () => act({ action: "setOpen", open: !data.open }), "primary", ui.busy),
-      btn(data.loading ? "Refreshing..." : "Refresh list", load, "ghost", data.loading || ui.busy)),
+      btn(data.loading ? "Refreshing..." : "Refresh list", refresh, "ghost", data.loading || ui.busy)),
     h("p", { className: "warn", role: "status" }, ui.err || (data.error ? MSG.network : "")),
     names.length ? h("ul", { className: "names" }, names.map(nameRow)) : h("p", { className: "empty" }, "No names yet."),
     h("div", { className: "sec" }, drawSection(names)),
-    h("p", { className: "small", style: "margin-top:18px" }, btn("Forget key", () => { set(K_KEY, null); render(); }, "linkish"))
+    h("p", { className: "small", style: "margin-top:18px" }, btn("Forget key", () => { set(K_KEY, null); set(K_DRAW, null); data.draw = undefined; render(); }, "linkish"))
   ];
 }
 
@@ -400,11 +432,12 @@ function render() {
     lightNames(0);
     return card.replaceChildren(h("p", { className: "small" }, "Setup not finished: add your Apps Script URL to index.html"));
   }
+  if (org && get(K_KEY) && data.draw === undefined && !data.drawLoading && !data.drawErr) loadDraw();
   if (!data.names && !data.loading && !data.error) return load();
   lightNames(data.names ? data.names.length : 0);
   card.replaceChildren(...[org ? organizerView() : signupView()].flat(2));
 }
-addEventListener("hashchange", () => { ui = { busy: false, err: "", rm: null, confirm: null }; render(); });
+addEventListener("hashchange", () => { ui = { busy: false, err: "", rm: null, confirm: null, saveErr: "" }; render(); });
 render();
 }
 </script>
