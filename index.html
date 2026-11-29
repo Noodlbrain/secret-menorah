@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Menorah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&family=Suez+One&display=swap">
+<style>
+/* VOICE: warm family note, short plain sentences, no fuss
+   IDEA: a hanukkiah on the table; each person added lights a candle
+   PICTURE: inline SVG menorah, 9 branches, lit by joins and by the reveal
+   COLOUR and TYPE: saturated cobalt field, white card, silver metal, one flame; Suez One + Rubik
+   LAYOUT: one centered column on blue: title, menorah, white card with the tool */
+:root{color-scheme:light dark;
+  --bg:light-dark(#1F5BE3,#1238A8);--on-bg:light-dark(#FFFFFF,#F2F6FF);
+  --card:light-dark(#FFFFFF,#0C2A85);--ink:light-dark(#0B2A7A,#F2F6FF);
+  --muted:light-dark(#4A5F99,#AFC0EE);--line:light-dark(#D6DEF2,#2C55C9);
+  --metal:light-dark(#E9EEF8,#DCE4F6);--metal-shade:light-dark(#B9C6E6,#93A6D8);
+  --flame:#FFB81C;--flame-core:#FFF3C4;--danger:light-dark(#C8261B,#FF8A80);
+  --display:"Suez One",Georgia,serif;--body:Rubik,system-ui,-apple-system,"Segoe UI",sans-serif}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#1F5BE3;--on-bg:#FFFFFF;--card:#FFFFFF;--ink:#0B2A7A;
+  --muted:#4A5F99;--line:#D6DEF2;--metal:#E9EEF8;--metal-shade:#B9C6E6;--danger:#C8261B}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on-bg);font:17px/1.55 var(--body);overflow-x:clip;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:max(5vw,16px)}
+h1{font:400 clamp(32px,6vw,44px)/1.05 var(--display);margin:0 0 10px;text-wrap:balance;overflow-wrap:anywhere}
+h2{font:400 28px/1.1 var(--display);margin:0 0 8px;text-wrap:balance;overflow-wrap:anywhere}
+p{margin:0}
+.lead{margin-bottom:8px}
+.fig{max-width:520px;margin:8px auto 0}
+.fig svg{display:block;width:100%;height:auto;aspect-ratio:360/220}
+.more{text-align:center;font-size:14px;min-height:22px;margin-top:2px}
+.card{background:var(--card);color:var(--ink);border-radius:20px;padding:28px;margin-top:14px;box-shadow:0 18px 40px -22px rgb(0 0 0 / .5)}
+.sub{color:var(--muted);margin-bottom:12px}
+input{font:16px/1.4 var(--body);color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;flex:1 1 160px;width:100%}
+input::placeholder{color:var(--muted)}
+button{font:600 17px/1.2 var(--body);min-height:44px;padding:8px 18px;border-radius:12px;cursor:pointer}
+.primary{background:var(--ink);color:var(--card);border:0}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.wide{width:100%;margin-top:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.linkish{background:none;border:0;padding:0;color:var(--ink);font-weight:400;text-decoration:underline;text-underline-offset:3px}
+:is(button,input):focus-visible{outline:3px solid var(--flame);outline-offset:2px}
+.add{display:flex;gap:8px}
+.names{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}
+.names li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);min-height:44px}
+.nm{flex:1 1 140px;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.warn{color:var(--danger);font-size:14px;flex-basis:100%}
+.warn:empty{display:none}
+.add+.warn,.btns+.warn{margin-top:8px}
+.empty,.hint,.small{font-size:14px;color:var(--muted)}
+.empty,.hint{margin-top:12px}
+.sec{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.confirm{margin-top:18px;border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.confirm .btns{margin-top:12px}
+.fallback{flex-basis:100%;display:grid;gap:6px}
+.fallback p{font-size:14px;color:var(--muted)}
+.who{font:400 clamp(48px,13vw,96px)/1 var(--display);margin:8px 0 14px;overflow-wrap:anywhere;text-wrap:balance}
+.after{animation:up 300ms ease-out var(--d,0ms) both}
+.after .ghost{margin-top:18px}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 8px 24px -10px rgb(0 0 0 / .5)}
+.toast.on{opacity:1}
+.cb{fill:#fff;opacity:.45}.lit .cb{opacity:1}
+.fl{transform-box:fill-box;transform-origin:50% 100%;transform:scale(0);opacity:0;transition:transform 220ms ease-out var(--d,0ms),opacity 220ms ease-out var(--d,0ms)}
+.gl{opacity:0;transition:opacity 220ms ease-out var(--d,0ms)}
+.lit .fl{transform:none;opacity:1}.lit .gl{opacity:1}
+@media(max-width:480px){.card{padding:20px}.add{flex-wrap:wrap}.add button{flex:1 1 100%}.names .nm{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.fl,.gl,.toast{transition:none}.after{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Secret Menorah</h1>
+  <p class="lead" id="lead">Add your name to join the gift swap. Each name lights a candle.</p>
+  <div class="fig" id="fig" aria-hidden="true"></div>
+  <p class="more" id="more"></p>
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const API_URL = "__API_URL__";
+const READY = !API_URL.startsWith("__");
+const K_DRAW = "secret-menorah-v1", K_ME = "secret-menorah-me", K_KEY = "secret-menorah-key";
+const XK = new TextEncoder().encode("menorah-lights");
+const $ = s => document.querySelector(s);
+
+/* ---------- pure logic ---------- */
+function encode(giver, recipient) {
+  const b = new TextEncoder().encode(JSON.stringify([giver, recipient]));
+  return "m-" + Array.from(b, (v, i) => (v ^ XK[i % XK.length]).toString(16).padStart(2, "0")).join("");
+}
+function decode(code) {
+  const m = /^#?m-((?:[0-9a-f]{2})+)$/i.exec(String(code || ""));
+  if (!m) return null;
+  const b = new Uint8Array(m[1].length / 2);
+  for (let i = 0; i < b.length; i++) b[i] = parseInt(m[1].substr(i * 2, 2), 16) ^ XK[i % XK.length];
+  try {
+    const v = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b));
+    return Array.isArray(v) && v.length === 2 && v.every(s => typeof s === "string" && s.trim()) ? v : null;
+  } catch (e) { return null; }
+}
+function randInt(max) { // uniform integer in [0, max)
+  const lim = Math.floor(0x100000000 / max) * max, a = new Uint32Array(1);
+  do crypto.getRandomValues(a); while (a[0] >= lim);
+  return a[0] % max;
+}
+function draw(names) { // Sattolo shuffle gives one cycle, so nobody draws themselves
+  const p = names.map((_, i) => i);
+  for (let i = p.length - 1; i > 0; i--) { const j = randInt(i); [p[i], p[j]] = [p[j], p[i]]; }
+  return names.map((n, i) => [n, names[p[i]]]);
+}
+window.SM = { encode, decode, draw };
+
+/* ---------- menorah ---------- */
+const XS = [324, 288, 252, 216, 144, 108, 72, 36]; // right to left
+const metal = "url(#mt)";
+function arm(rx, inset, stroke, w) {
+  const r = rx - inset, ry = 0.55 * rx - inset;
+  return `<path d="M${180 - r} 120A${r} ${ry} 0 0 0 ${180 + r} 120" fill="none" style="stroke:${stroke}" stroke-width="${w}" stroke-linecap="round"/>`;
+}
+function candle(x, cupY, cls) {
+  const t = cupY - 3 - 34;
+  return `<g class="cd ${cls}"><rect class="cb" x="${x - 5}" y="${t}" width="10" height="34" rx="3"/>` +
+    `<rect x="${x - 1}" y="${t - 5}" width="2" height="5" fill="#1b2340"/>` +
+    `<circle class="gl" cx="${x}" cy="${t - 15}" r="18" fill="url(#glow)"/>` +
+    `<g class="fl"><path d="M${x} ${t - 27}C${x + 8} ${t - 16} ${x + 8} ${t - 5} ${x} ${t - 5}C${x - 8} ${t - 5} ${x - 8} ${t - 16} ${x} ${t - 27}Z" fill="#FFB81C"/>` +
+    `<ellipse cx="${x}" cy="${t - 10}" rx="2.5" ry="4.5" fill="#FFF3C4"/></g></g>`;
+}
+$("#fig").innerHTML = `<svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--metal)"/><stop offset="1" style="stop-color:var(--metal-shade)"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#FFB81C" stop-opacity=".35"/><stop offset="1" stop-color="#FFB81C" stop-opacity="0"/></radialGradient></defs>
+${[36, 72, 108, 144].map(r => arm(r, 0, "var(--metal)", 8) + arm(r, 3, "#fff", 2)).join("")}
+<rect x="175" y="96" width="10" height="100" fill="${metal}"/>
+<polygon points="120,210 240,210 210,196 150,196" fill="${metal}"/>
+${XS.map(x => `<rect x="${x - 9}" y="117" width="18" height="6" rx="2" fill="${metal}"/>`).join("")}
+<rect x="171" y="93" width="18" height="6" rx="2" fill="${metal}"/>
+${candle(180, 96, "sh lit")}${XS.map(x => candle(x, 120, "")).join("")}
+</svg>`;
+const cands = [...document.querySelectorAll("#fig .cd:not(.sh)")];
+function setLit(n, stagger) {
+  cands.forEach((c, i) => {
+    c.style.setProperty("--d", stagger && i < n ? i * stagger + "ms" : "0ms");
+    c.classList.toggle("lit", i < n);
+  });
+}
+
+/* ---------- storage, api, helpers ---------- */
+const mem = {};
+function get(k) {
+  try { const v = localStorage.getItem(k); if (v != null) return JSON.parse(v); } catch (e) {}
+  return mem[k] ?? null;
+}
+function set(k, v) {
+  mem[k] = v;
+  try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+}
+// No custom headers: the body goes as text/plain, so Apps Script needs no CORS preflight.
+const post = async body => (await fetch(API_URL, { method: "POST", body: JSON.stringify(body) })).json();
+const MSG = {
+  network: "Could not reach the list. Check your connection and try again.",
+  duplicate: "That name is already on the list.",
+  closed: "Sign-ups are closed.",
+  invalid: "Names need 1 to 40 characters.",
+  full: "The list is full.",
+  other: "Something went wrong. Try again."
+};
+let data = { names: null, open: true, loading: false, error: false };
+let ui = { busy: false, err: "", rm: null, confirm: null };
+
+const title = $("#title"), lead = $("#lead"), more = $("#more"), card = $("#card"), toastEl = $("#toast");
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const link = code => location.origin + location.pathname + "#" + code;
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const sameSet = (a, b) => a.length === b.length && JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+
+function h(tag, props, ...kids) { // strings become text nodes, never markup
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), props[k]);
+    else if (k in e) e[k] = props[k];
+    else e.setAttribute(k, props[k]);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
+  return e;
+}
+const btn = (label, fn, cls = "ghost", off = false) => h("button", { type: "button", className: cls, disabled: off, onclick: fn }, label);
+
+let toastT;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("on");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => toastEl.classList.remove("on"), 2000);
+}
+
+async function load() {
+  data.loading = true; data.error = false; render();
+  try {
+    const r = await (await fetch(API_URL)).json();
+    if (!r || !r.ok) throw new Error("bad");
+    data.names = (r.names || []).filter(n => typeof n === "string");
+    data.open = !!r.open;
+  } catch (e) { data.error = true; }
+  data.loading = false; render();
+}
+function listState() { // shown when there is no list to draw yet
+  if (data.error) return [h("p", { className: "warn" }, MSG.network), btn("Try again", load)];
+  return h("p", { className: "small" }, "Loading the list...");
+}
+function lightNames(n) {
+  setLit(Math.min(n, 8));
+  more.textContent = n > 8 ? `and ${n - 8} more at the table` : "";
+}
+
+/* ---------- sign-up ---------- */
+function joinForm() {
+  const warn = h("p", { className: "warn", role: "status" });
+  const inp = h("input", { id: "nm", type: "text", placeholder: "Your name", maxLength: 40, autocomplete: "name",
+    "aria-label": "Your name", oninput: () => { warn.textContent = ""; } });
+  const go = h("button", { type: "submit", className: "primary" }, "Count me in");
+  const join = async e => {
+    e.preventDefault();
+    const name = inp.value.trim().replace(/\s+/g, " ");
+    if (!name || name.length > 40) { warn.textContent = MSG.invalid; return inp.focus(); }
+    go.disabled = true;
+    let r;
+    try { r = await post({ action: "join", name }); } catch (err) { r = { ok: false, error: "network" }; }
+    go.disabled = false;
+    if (r && r.ok) { set(K_ME, name); toast("You are on the list"); return load(); }
+    warn.textContent = MSG[r && r.error] || MSG.other;
+    if (r && r.error === "closed") load();
+  };
+  return [h("form", { className: "add", onsubmit: join }, inp, go), warn];
+}
+function signupView() {
+  let me = get(K_ME);
+  if (me && data.names && !data.loading && !data.names.some(n => same(n, me))) { set(K_ME, null); me = null; }
+  if (!data.names) return listState();
+  const n = data.names.length;
+  return [
+    me ? [h("h2", {}, `You are in, ${me}.`), h("p", { className: "sub" }, "The organizer will send you a private link after the draw.")]
+      : data.open ? joinForm()
+      : h("p", {}, "Sign-ups are closed. Ask the organizer if you still need to join."),
+    h("div", { className: "sec" },
+      h("p", { className: "small" }, n === 1 ? "1 person has joined" : `${n} people have joined`),
+      n ? h("ul", { className: "names" }, data.names.map(x => h("li", {}, h("span", { className: "nm" }, x))))
+        : h("p", { className: "empty" }, "No names yet. Be the first."))
+  ];
+}
+
+/* ---------- organizer ---------- */
+async function act(body) {
+  ui.busy = true; ui.err = ""; render();
+  let r;
+  try { r = await post({ ...body, key: get(K_KEY) }); } catch (e) { r = { ok: false, error: "network" }; }
+  ui.busy = false; ui.rm = null;
+  if (r && r.ok) return load();
+  if (r && r.error === "badkey") set(K_KEY, null);
+  ui.err = r && r.error === "badkey" ? "That organizer key did not work" : MSG[r && r.error] || MSG.other;
+  render();
+}
+function keyForm() {
+  const inp = h("input", { id: "key", type: "password", placeholder: "Organizer key", autocomplete: "off", "aria-label": "Organizer key" });
+  const save = e => {
+    e.preventDefault();
+    const v = inp.value.trim();
+    if (!v) return inp.focus();
+    set(K_KEY, v); ui.err = ""; render();
+  };
+  return [
+    h("h2", {}, "Organizer key"),
+    h("p", { className: "sub" }, "Enter the key from your Apps Script setup. It stays in this browser."),
+    h("form", { className: "add", onsubmit: save }, inp, h("button", { type: "submit", className: "primary" }, "Save key")),
+    h("p", { className: "warn", role: "status" }, ui.err)
+  ];
+}
+function nameRow(name) {
+  if (ui.rm === name) return h("li", {},
+    h("span", { className: "nm" }, `Remove ${name} from the list?`),
+    h("span", { className: "acts" },
+      btn("Remove", () => act({ action: "remove", name }), "primary", ui.busy),
+      btn("Keep", () => { ui.rm = null; render(); })));
+  return h("li", {}, h("span", { className: "nm" }, name),
+    h("span", { className: "acts" }, h("button", { type: "button", className: "ghost", disabled: ui.busy,
+      "aria-label": "Remove " + name, onclick: () => { ui.rm = name; render(); } }, "Remove")));
+}
+
+async function copy(url, name, b, li) {
+  try { await navigator.clipboard.writeText(url); }
+  catch (e) { return fallback(url, li); }
+  b.textContent = "Copied";
+  clearTimeout(b._t);
+  b._t = setTimeout(() => { b.textContent = "Copy link"; }, 2000);
+  toast(`Link for ${name} copied`);
+}
+function fallback(url, li) {
+  let box = li.querySelector(".fallback");
+  if (!box) {
+    box = h("div", { className: "fallback" },
+      h("input", { type: "text", readOnly: true, value: url, "aria-label": "Link", onfocus: e => e.target.select() }),
+      h("p", {}, "Copy did not work here. Select the link and copy it yourself."));
+    li.append(box);
+  }
+  const f = box.querySelector("input");
+  f.focus(); f.select();
+}
+function doDraw() {
+  const names = [...data.names];
+  set(K_DRAW, { names, codes: draw(names).map(([g, r]) => encode(g, r)) });
+  ui.confirm = null; render();
+}
+function redrawControls(n) {
+  if (ui.confirm) return h("div", { className: "confirm", role: "group", "aria-label": "Confirm" },
+    h("p", {}, "Draw again? Everyone gets a new match, and links you already sent will no longer match."),
+    h("div", { className: "btns" },
+      btn("Yes, draw again", () => { doDraw(); toast("New links are ready"); }, "primary"),
+      btn("Keep these links", () => { ui.confirm = null; render(); })));
+  return h("div", { className: "btns" }, btn("Draw again", () => { ui.confirm = true; render(); $(".confirm button").focus(); }, "ghost", n < 3));
+}
+function drawSection(names) {
+  const n = names.length, d = get(K_DRAW);
+  const has = d && Array.isArray(d.names) && Array.isArray(d.codes) && d.codes.length === d.names.length;
+  if (!has) return [
+    h("p", { className: "hint" }, n < 3 ? "Add at least 3 names to draw." : "Ready when you are."),
+    h("button", { type: "button", className: "primary wide", disabled: n < 3, onclick: doDraw }, "Draw names")];
+  if (!sameSet(d.names, names)) return [
+    h("p", { className: "warn" }, "The list changed since your last draw, so those links are out of date. Draw again to make new links."),
+    n < 3 ? h("p", { className: "hint" }, "Add at least 3 names to draw.") : null, redrawControls(n)];
+  const rows = d.names.map((name, i) => {
+    const b = h("button", { type: "button", className: "ghost", "aria-label": "Copy link for " + name }, "Copy link");
+    const li = h("li", {}, h("span", { className: "nm" }, "Link for ", name), h("span", { className: "acts" }, b));
+    b.addEventListener("click", () => copy(link(d.codes[i]), name, b, li));
+    return li;
+  });
+  return [
+    h("h2", {}, "Your links are ready"),
+    h("p", { className: "sub" }, "Send each person their own link. You will not see the matches unless you open someone else's link, so you can play too."),
+    h("ul", { className: "names links" }, rows), redrawControls(n)];
+}
+function organizerView() {
+  if (!get(K_KEY)) return keyForm();
+  if (!data.names) return listState();
+  const names = data.names;
+  return [
+    h("p", {}, data.open ? "Sign-ups are open." : "Sign-ups are closed."),
+    h("div", { className: "btns" },
+      btn(data.open ? "Close sign-ups" : "Reopen sign-ups", () => act({ action: "setOpen", open: !data.open }), "primary", ui.busy),
+      btn(data.loading ? "Refreshing..." : "Refresh list", load, "ghost", data.loading || ui.busy)),
+    h("p", { className: "warn", role: "status" }, ui.err || (data.error ? MSG.network : "")),
+    names.length ? h("ul", { className: "names" }, names.map(nameRow)) : h("p", { className: "empty" }, "No names yet."),
+    h("div", { className: "sec" }, drawSection(names)),
+    h("p", { className: "small", style: "margin-top:18px" }, btn("Forget key", () => { set(K_KEY, null); render(); }, "linkish"))
+  ];
+}
+
+/* ---------- reveal ---------- */
+function renderReveal(code) {
+  const v = decode(code);
+  more.textContent = "";
+  setLit(0);
+  if (!v) {
+    title.textContent = "This link got a little scrambled";
+    lead.textContent = "Ask whoever sent it for a fresh copy, and make sure you copy the whole link.";
+    card.replaceChildren(btn("Go to the sign-up page", () => { location.hash = ""; render(); }, "linkish"));
+    return;
+  }
+  const lightBtn = h("button", { type: "button", className: "primary", style: "width:100%", onclick: () => show() }, "Light the candles");
+  function show() {
+    const r = reduced();
+    setLit(8, r ? 0 : 90);
+    const after = h("div", { className: "after" },
+      h("p", { className: "small" }, "You are giving a gift to"),
+      h("p", { className: "who" }, v[1]),
+      h("p", {}, "Keep it a secret. Happy Hanukkah."),
+      btn("Hide name", hide));
+    after.style.setProperty("--d", r ? "0ms" : 7 * 90 + 220 + "ms");
+    card.replaceChildren(after);
+  }
+  function hide() { setLit(0); card.replaceChildren(lightBtn); lightBtn.focus(); }
+  title.textContent = "Hi " + v[0];
+  lead.textContent = "Your gift is waiting under the candles.";
+  card.replaceChildren(lightBtn);
+}
+
+function render() {
+  const hash = location.hash.slice(1);
+  if (hash.startsWith("m-")) return renderReveal(hash);
+  const org = hash === "organizer";
+  title.textContent = "Secret Menorah";
+  lead.textContent = org ? "Organizer tools. Close sign-ups when everyone is in, then draw names."
+    : "Add your name to join the gift swap. Each name lights a candle.";
+  if (!READY) {
+    lightNames(0);
+    return card.replaceChildren(h("p", { className: "small" }, "Setup not finished: add your Apps Script URL to index.html"));
+  }
+  if (!data.names && !data.loading && !data.error) return load();
+  lightNames(data.names ? data.names.length : 0);
+  card.replaceChildren(...[org ? organizerView() : signupView()].flat(2));
+}
+addEventListener("hashchange", () => { ui = { busy: false, err: "", rm: null, confirm: null }; render(); });
+render();
+}
+</script>
+</body>
+</html>
